@@ -27,7 +27,7 @@ code { font: .9em ui-monospace, Menlo, Consolas, monospace; background: var(--co
 .codewrap { position: relative; margin: 12px 0; }
 pre { margin: 0; padding: 14px; background: var(--code); border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; max-width: 100%; }
 pre code { background: none; padding: 0; overflow-wrap: normal; }
-.copy { position: absolute; top: 6px; right: 6px; min-height: 36px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 6px; background: var(--card); color: var(--fg); font: .8rem system-ui, sans-serif; cursor: pointer; }
+.copy { position: absolute; top: 6px; right: 6px; min-height: 44px; padding: 0 10px; border: 1px solid var(--bd); border-radius: 6px; background: var(--card); color: var(--fg); font: .8rem system-ui, sans-serif; cursor: pointer; }
 .codewrap pre { padding-top: 44px; }
 .note, .msg { color: var(--mut); font-size: .9rem; margin: 8px 0; }
 .msg { color: var(--err); font-weight: 600; }
