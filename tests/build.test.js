@@ -17,7 +17,8 @@ describe('build output works under a subpath', () => {
 
   it('dist/index.html has no root-absolute asset URLs', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8');
-    const urls = [...html.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/g)].map((m) => m[1]);
+    // asset URLs only (<script src>, <link href>); page anchors and external links are content
+    const urls = [...html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*["']([^"']+)["']/g)].map((m) => m[1]);
     expect(urls.length).toBeGreaterThan(0);
     for (const u of urls) {
       expect(u.startsWith('/'), `absolute URL: ${u}`).toBe(false);

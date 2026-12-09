@@ -24,3 +24,31 @@ describe('lib', () => {
     expect(yesNoOptions('q').form.q.enum).toEqual(['yes', 'no']);
   });
 });
+
+import { containRect, countNames, defaultMode, describeSentence, smooth, stripMasks } from '../src/lib';
+describe('live helpers', () => {
+  it('describeSentence', () => {
+    const o = ['tree', 'tree', 'tree', 'girl', 'girl', 'boy', 'ball', 'box'].map((name) => ({ name }));
+    expect(describeSentence({ setting: 'outdoor park', light: 'daylight' }, o)).toBe(
+      'Outdoor park, daylight. Sees: 3 trees, 2 girls, a boy, a ball, a box.');
+    expect(describeSentence({}, [])).toBe('Nothing recognised yet.');
+    expect(describeSentence({}, [{ name: 'box' }, { name: 'box' }])).toBe('Sees: 2 boxes.');
+  });
+  it('countNames keeps order', () => {
+    expect(countNames([{ name: 'a' }, { name: 'b' }, { name: 'a' }])).toEqual([['a', 2], ['b', 1]]);
+  });
+  it('containRect contain/cover', () => {
+    expect(containRect(640, 480, 400, 400)).toEqual({ x: 0, y: 50, w: 400, h: 300 });
+    const c = containRect(640, 480, 400, 400, 'cover');
+    expect(c.x).toBeCloseTo(-66.667, 2); expect(c.w).toBeCloseTo(533.333, 2); expect(c.h).toBe(400);
+    expect(containRect(0, 0, 10, 20)).toEqual({ x: 0, y: 0, w: 10, h: 20 });
+  });
+  it('smooth, defaultMode, stripMasks', () => {
+    expect(smooth(null, 2)).toBe(2);
+    expect(smooth(2, 4, 0.5)).toBe(3);
+    expect(defaultMode(8, false)).toBe('both');
+    expect(defaultMode(4, false)).toBe('original');
+    expect(defaultMode(16, true)).toBe('original');
+    expect(stripMasks({ objects: [{ name: 'a', mask: 'xx' }] })).toEqual({ objects: [{ name: 'a' }] });
+  });
+});

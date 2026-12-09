@@ -58,3 +58,57 @@ export function yesNoOptions(q: string): { form: Record<string, { enum: string[]
 export function sceneText(scene: Record<string, unknown>): string {
   return Object.values(scene).filter((v) => typeof v === 'string' && v).join(' · ');
 }
+
+/** Counts objects per name, keeping first-seen order. */
+export function countNames(objects: { name: string }[]): [string, number][] {
+  const m = new Map<string, number>();
+  for (const o of objects) m.set(o.name, (m.get(o.name) ?? 0) + 1);
+  return [...m];
+}
+
+function plural(name: string, n: number): string {
+  if (n === 1) return /^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`;
+  if (/(s|x|ch|sh)$/i.test(name)) return `${n} ${name}es`;
+  if (/[^aeiou]y$/i.test(name)) return `${n} ${name.slice(0, -1)}ies`;
+  return `${n} ${name}s`;
+}
+
+/** Human sentence: "Outdoor park, daylight. Sees: 3 trees, 2 girls, a boy." */
+export function describeSentence(scene: Record<string, unknown>, objects: { name: string }[]): string {
+  const parts: string[] = [];
+  const st = Object.values(scene).filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());
+  if (st.length) parts.push(`${st.join(', ').replace(/^./, (c) => c.toUpperCase())}.`);
+  const c = countNames(objects);
+  if (c.length) parts.push(`Sees: ${c.map(([n, k]) => plural(n, k)).join(', ')}.`);
+  return parts.join(' ') || 'Nothing recognised yet.';
+}
+
+/** Rectangle (in CSS px of the box) where a w x h video is displayed for object-fit contain|cover. */
+export function containRect(vw: number, vh: number, bw: number, bh: number, fit: 'contain' | 'cover' = 'contain'):
+  { x: number; y: number; w: number; h: number } {
+  if (vw <= 0 || vh <= 0) return { x: 0, y: 0, w: bw, h: bh };
+  const s = fit === 'contain' ? Math.min(bw / vw, bh / vh) : Math.max(bw / vw, bh / vh);
+  const w = vw * s, h = vh * s;
+  return { x: (bw - w) / 2, y: (bh - h) / 2, w, h };
+}
+
+/** Exponential smoothing of a rate; first sample passes through. */
+export function smooth(prev: number | null, next: number, alpha = 0.3): number {
+  return prev === null ? next : prev + alpha * (next - prev);
+}
+
+/** Default model mode: spare weak/touch devices. */
+export function defaultMode(cores: number | undefined, coarse: boolean): 'original' | 'both' {
+  return coarse || (cores ?? 8) <= 4 ? 'original' : 'both';
+}
+
+/** Copy of a describe result without (large) mask data, for display. */
+export function stripMasks(json: unknown): unknown {
+  if (Array.isArray(json)) return json.map(stripMasks);
+  if (json && typeof json === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(json)) if (k !== 'mask' && k !== 'masks') out[k] = stripMasks(v);
+    return out;
+  }
+  return json;
+}
