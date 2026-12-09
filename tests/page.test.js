@@ -1,6 +1,6 @@
 // Static checks of the blog-style page (AC3). Plain JS: see note in build.test.js (no @types/node for tsc).
 import { describe, expect, it } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -23,17 +23,14 @@ describe('page structure', () => {
   const order = [
     ['hero', /<header\b[^>]*class="[^"]*\bhero\b/],
     ['sandbox', /<section\b[^>]*id="sandbox"/],
-    ['what you get back', /<section\b[^>]*id="output"/],
-    ['python', /<section\b[^>]*id="python"/],
-    ['decide', /<section\b[^>]*id="decide"/],
-    ['text model', /<section\b[^>]*id="pairing"/],
-    ['how it is built', /<section\b[^>]*id="built"/],
-    ['our edit + benchmark', /<section\b[^>]*id="edit"/],
-    ['deploy', /<section\b[^>]*id="app"/],
+    ['what it tells you', /<section\b[^>]*id="output"/],
+    ['original vs best + benchmark', /<section\b[^>]*id="edit"/],
+    ['privacy', /<section\b[^>]*id="privacy"/],
+    ['run it yourself', /<section\b[^>]*id="run"/],
     ['footer', /<footer\b/],
   ];
 
-  it('has exactly the 10 sections, each once, in the required order', () => {
+  it('has exactly the 7 blocks, each once, in the required order', () => {
     const pos = order.map(([name, re]) => {
       const all = [...html.matchAll(new RegExp(re.source, 'g'))];
       expect(all.length, `${name} occurs once`).toBe(1);
@@ -42,18 +39,17 @@ describe('page structure', () => {
     for (let i = 1; i < pos.length; i++) {
       expect(pos[i], `${order[i][0]} after ${order[i - 1][0]}`).toBeGreaterThan(pos[i - 1]);
     }
-    // no stray extra <section> beyond the 8 listed
-    expect([...html.matchAll(/<section\b/g)].length).toBe(8);
+    // no stray extra <section> beyond the 5 listed
+    expect([...html.matchAll(/<section\b/g)].length).toBe(5);
   });
 
   it('section headings match the topics', () => {
     const h = (id) => (html.match(new RegExp(`<section\\b[^>]*id="${id}"[\\s\\S]*?<h2>([\\s\\S]*?)</h2>`)) || [])[1] || '';
-    expect(h('output')).toMatch(/what you get back/i);
-    expect(h('python')).toMatch(/python/i);
-    expect(h('decide')).toMatch(/decide/i);
-    expect(h('pairing')).toMatch(/text model/i);
-    expect(h('built')).toMatch(/built/i);
-    expect(h('edit')).toMatch(/edit/i);
+    expect(h('output')).toMatch(/what it tells you/i);
+    expect(h('edit')).toMatch(/original vs best/i);
+    expect(h('privacy')).toMatch(/privacy/i);
+    expect(h('run')).toMatch(/run it yourself/i);
+    for (const gone of ['python', 'decide', 'pairing', 'built']) expect(html.includes(`id="${gone}"`), gone).toBe(false);
   });
 
   it('every table-of-contents link points at an existing id', () => {
@@ -88,11 +84,24 @@ describe('benchmark table (our edit)', () => {
 
 describe('footer and attribution', () => {
   const footer = (html.match(/<footer\b[\s\S]*?<\/footer>/) || [''])[0];
-  it('says "not affiliated" and credits Cactus Compute + the authors', () => {
-    expect(footer).toMatch(/not affiliated/i);
-    expect(footer).toMatch(/Cactus Compute/);
-    expect(footer).toMatch(/Apache-2\.0/);
-    expect(footer).toMatch(/Ndubuaku/);
+  const outside = html.replace(footer, '');
+  it('footer carries the single credit line and links NOTICE', () => {
+    expect(footer).toMatch(/Built on the open Apache-2\.0 Mirage model and runtime by Cactus Compute/);
+    expect(footer).toMatch(/href="\.\/NOTICE\.txt"/);
+    expect(footer).not.toMatch(/not affiliated|Ndubuaku/i);
+  });
+  it('public/NOTICE.txt and LICENSE.txt exist', () => {
+    expect(existsSync(join(root, 'public', 'NOTICE.txt'))).toBe(true);
+    expect(existsSync(join(root, 'public', 'LICENSE.txt'))).toBe(true);
+  });
+  it('no "Cactus" or "Mirage" outside the footer (html or visible main.ts strings)', () => {
+    expect(outside).not.toMatch(/cactus|mirage/i);
+    const strings = [...mainTs.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)].map((m) => m[2])
+      .filter((t) => !/cactus\/|\.cact|cactus_|sprite-model-v1/.test(t));
+    for (const t of strings) expect(t, t).not.toMatch(/cactus|mirage/i);
+  });
+  it('dropped research claims are gone', () => {
+    for (const c of ['51.3', 'Galaxy', '306', 'Qwen', 'Python']) expect(text.includes(c), c).toBe(false);
   });
 });
 

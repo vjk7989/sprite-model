@@ -1,0 +1,10 @@
+Sprite Model
+This project's own code is licensed under Apache-2.0 (see LICENSE).
+
+Third-party components:
+- Mirage vision model and the Cactus WASM runtime (public/cactus/*, public/models/original.cact)
+  Copyright Cactus Compute, licensed under Apache-2.0.
+  https://huggingface.co/Cactus-Compute/mirage
+- public/models/best.cact is a MODIFIED version of the Mirage model: a decoder weight edit
+  (layer07.b2 shifted along a learned direction, plus post_cross_norm gain 1.5 on layer 7).
+- Sample photos in public/samples are from COCO (https://cocodataset.org), used as test images.

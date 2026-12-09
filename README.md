@@ -1,7 +1,7 @@
 # Sprite Model
 
-Runs the Mirage vision model (detection, scene description, yes/no questions) entirely in your browser,
-on desktop and mobile, through the Cactus WebAssembly runtime. Nothing is uploaded. Two models are
+Sprite Model is a tiny (22 MB) vision model (objects, scene description, yes/no questions) that runs entirely
+in your browser tab, live from your camera or on an uploaded image, on desktop and mobile through WebAssembly. Nothing is uploaded. Two models are
 compared side by side: **Original**, and **Best** (a paper-style weight edit that is better at yes/no
 questions; Original is better at detection).
 
@@ -21,5 +21,4 @@ Images are downscaled to at most 640 px on the longest side before inference.
 
 ## Credits
 
-Mirage model and Cactus runtime (c) Cactus Compute, Apache-2.0: https://huggingface.co/Cactus-Compute/mirage.
-See NOTICE. Licensed under Apache-2.0.
+Built on the open Apache-2.0 Mirage model and runtime by Cactus Compute. See NOTICE. Licensed under Apache-2.0.

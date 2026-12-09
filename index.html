@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sprite Model — a 22 MB vision model in your browser tab</title>
-<meta name="description" content="Unofficial in-browser demo of the Mirage vision model: scene description, object detection, text reading and questions, running locally with WebAssembly.">
+<title>Sprite Model — a tiny vision model in your browser tab</title>
+<meta name="description" content="Sprite Model is a 22 MB vision model that runs entirely in your browser tab and tells you what your camera sees.">
 <link rel="stylesheet" href="./src/style.css">
 </head>
 <body>
@@ -12,20 +12,17 @@
   <div class="wrap">
     <span class="badge">Runs on your device</span>
     <h1>Sprite Model</h1>
-    <p class="lede">A 22&nbsp;MB vision model that describes scenes, finds objects, reads printed text and answers questions about a picture. It runs completely inside this browser tab: your camera frames never leave your device.</p>
+    <p class="lede">A tiny 22&nbsp;MB vision model that looks through your camera and tells you what it sees. It runs entirely in this tab, so your pictures stay with you.</p>
   </div>
 </header>
 
 <nav class="toc" aria-label="On this page">
   <strong>On this page</strong>
   <a href="#sandbox">Try it live</a>
-  <a href="#output">What you get back</a>
-  <a href="#python">Try it in Python</a>
-  <a href="#decide">Ask it to decide</a>
-  <a href="#pairing">Pairing with a text model</a>
-  <a href="#built">How it is built</a>
-  <a href="#edit">Our edit: Original vs Best</a>
-  <a href="#app">Run it in your own app</a>
+  <a href="#output">What it tells you</a>
+  <a href="#edit">Original vs Best</a>
+  <a href="#privacy">Privacy</a>
+  <a href="#run">Run it yourself</a>
 </nav>
 
 <main>
@@ -82,96 +79,19 @@
 
 <article class="article">
 <section id="output">
-  <h2>What you get back</h2>
-  <p>One call returns a structured record for the whole picture:</p>
+  <h2>What it tells you</h2>
   <ul>
-    <li><b>Scene</b>: a short summary of the setting.</li>
-    <li><b>Objects</b>: open-vocabulary names, boxes, positions and attributes. Several instances of one thing share an id.</li>
-    <li><b>Masks</b>: a pixel mask for each object.</li>
-    <li><b>Text</b>: printed text, Latin script only (a 306-character set).</li>
-    <li><b>Relations and events</b>: how objects relate to each other and what is happening.</li>
-    <li><b>Decisions and forms</b>: choose from your labels, return a bounded count, a short text, or a field linked to a box.</li>
+    <li><b>Scene</b>: a few words on the setting, such as "outdoor park, daylight".</li>
+    <li><b>Objects</b>: each thing it finds gets a box on the picture and a confidence.</li>
+    <li><b>Short descriptions</b>: a plain sentence summing up what is in view.</li>
+    <li><b>Yes/no answers</b>: type a question such as "Is there a dog?" and it answers, with the probabilities behind the answer.</li>
   </ul>
-  <p>Descriptions can be written in English, German, French, Spanish, Italian, Dutch or Polish.</p>
-</section>
-
-<section id="python">
-  <h2>Try it in Python</h2>
-  <p>Install the runtime, then describe an image. Boxes come back on a 0–1000 grid regardless of image size.</p>
-  <pre><code>pip install -U cactus-compute</code></pre>
-  <pre><code>from cactus import Mirage
-
-model = Mirage()          # first call downloads the engine + weights
-# or Mirage(weights="my_model.cact") for a local file
-result = model.describe("street.jpg")
-print(result["scene"], result["objects"])</code></pre>
-  <p>Ask for only what you need:</p>
-  <pre><code>result = model.describe(
-    "street.jpg",
-    sections=["objects", "text"],
-    fields=["bbox", "score", "mask"],
-    mask_format="polygons",
-    conf=0.3,
-    language="en",
-)</code></pre>
-  <p>Other options: <code>text_conf</code> (threshold for text lines), <code>max_objects</code>, <code>max_text_lines</code> and <code>max_tokens</code> cap the output size.</p>
-  <p class="note">This page itself skips Python and calls the native C interface compiled to WebAssembly (see below).</p>
-</section>
-
-<section id="decide">
-  <h2>Ask it to decide</h2>
-  <p>Instead of free text, hand it a form. Each field is constrained, so the answer is always one of your values:</p>
-  <pre><code>result = model.extract(
-    "window.jpg",
-    {"weather": {"enum": ["sunny", "cloudy", "rainy"]}},
-)
-print(result["form"]["weather"])   # value plus probabilities</code></pre>
-  <p>The yes/no box in the sandbox above does exactly this with <code>{"enum": ["yes", "no"]}</code>.</p>
-</section>
-
-<section id="pairing">
-  <h2>Pairing with a text model</h2>
-  <p>We tested whether a small language model answers visual questions better when handed Mirage's record. Qwen3-0.6B, 256 VQAv2 validation questions over 128 images:</p>
-  <div class="tablewrap"><table>
-    <tr><th>Input to the language model</th><th>Score</th></tr>
-    <tr><td>Correct record plus reasoning trace</td><td>31.3</td></tr>
-    <tr><td>Record from a different image</td><td>22.2</td></tr>
-    <tr><td>Correct record, no trace</td><td>33.1</td></tr>
-  </table></div>
-  <p>The right record clearly helps compared with a mismatched one, but the trace added no reliable gain. Keep in mind the language model never sees pixels; everything it knows comes from the record.</p>
-</section>
-
-<section id="built">
-  <h2>How it is built</h2>
-  <div class="flow" role="img" aria-label="Architecture: image, conv stem, 16 by 16 grid, body blocks, attention blocks, heads, decoder, JSON">
-    <div class="node">Image</div>
-    <div class="node">Conv stem<small>512 px, 5 stages</small></div>
-    <div class="node">16×16 grid</div>
-    <div class="node">16 body blocks<small>gated 3×3 mixing + HConvGLU</small></div>
-    <div class="node">12 attention blocks<small>GQA + HConvGLU, 4 register tokens</small></div>
-    <div class="node wide">Heads
-      <ul>
-        <li>Detection: object and text boxes</li>
-        <li>Masks: shared prototypes</li>
-        <li>Image memory: 256 cells + box slots</li>
-        <li>CTC text reader</li>
-      </ul></div>
-    <div class="node wide">8-layer decoder<small>Hadamard MLPs, engram lookups, 4 mHC lanes, cross-attention to the image</small></div>
-    <div class="node out">Structured JSON</div>
-  </div>
-  <h3>HConvGLU</h3>
-  <p>The block that does most of the work. A Walsh–Hadamard transform wraps three banded convolutions, each only 65 wide, followed by a gate. A 512×65 band holds about eight times fewer weights than a dense 512×512 matrix, which is a large part of why the model stays small.</p>
-  <h3>Encoder</h3>
-  <p>A convolutional stem reduces the picture to a 16×16 grid of features. Sixteen body blocks mix neighbours, then twelve attention blocks with grouped-query attention and four register tokens add global context. Separate heads read out boxes, masks, a compact image memory and the characters of any text.</p>
-  <h3>Decoder</h3>
-  <p>Eight layers write the JSON token by token. They use Hadamard-based MLPs, lookup tables for frequent n-grams, four mHC residual lanes, and cross-attention back to the image memory.</p>
-  <h3>Quantisation and speed</h3>
-  <p>Most weights are 2-bit. Embeddings and the mHC routing use 4-bit, and the HConvGLU bands stay in fp16, giving a 21.6 MB file with 51.3M parameters. Reported on-device latency is 74 ms on a Galaxy S26 NPU and 107 ms on its CPU. <b>The browser build here is far slower</b>, about 2 seconds per frame, because the WebAssembly runtime is single-threaded.</p>
+  <p>The JSON panel under each result shows the raw output.</p>
 </section>
 
 <section id="edit">
-  <h2>Our edit: Original vs Best</h2>
-  <p>This demo ships two variants. <b>Original</b> is the released model. <b>Best</b> applies a paper-style weight edit: a shift in decoder layer 7 and a 1.5× gain on the norm after cross-attention. Results on held-out data:</p>
+  <h2>Original vs Best</h2>
+  <p>The demo carries two variants of the model. <b>Original</b> is the unmodified model. <b>Best</b> is a small hand-made weight edit that removes the habit of answering yes. Results on held-out data:</p>
   <div class="tablewrap"><table>
     <tr><th>Benchmark</th><th>Original</th><th>Best</th></tr>
     <tr><td>POPE accuracy</td><td>0.491</td><td>0.547 (+0.057, CI +0.023..+0.091)</td></tr>
@@ -181,28 +101,26 @@ print(result["form"]["weather"])   # value plus probabilities</code></pre>
     <tr><td>COCO detection, mirrored</td><td>0.358</td><td>0.365 (not significant)</td></tr>
     <tr><td>Yes-rate on POPE</td><td>0.98</td><td>0.63</td></tr>
   </table></div>
-  <p><b>Takeaway:</b> use Best for yes/no questions, Original for detection. The original model says "yes" almost every time, which the edit reduces.</p>
+  <p><b>Takeaway:</b> use Best for yes/no questions, Original for detection.</p>
 </section>
 
-<section id="app">
-  <h2>Run it in your own app</h2>
-  <p>The native interface takes raw RGB pixels and the same options object used here:</p>
-  <pre><code>cactus_load(model_bytes, size);
-cactus_describe(rgb, width, height, "{\"conf\":0.3}", NULL, NULL, out, capacity);</code></pre>
-  <ul>
-    <li><a href="https://huggingface.co/Cactus-Compute/mirage" rel="noopener">Mirage model on Hugging Face</a></li>
-    <li><a href="https://huggingface.co/Cactus-Compute/cactus" rel="noopener">Cactus runtime on Hugging Face</a></li>
-    <li><a href="https://github.com/cactus-compute/cactus" rel="noopener">Cactus on GitHub</a></li>
-    <li><a href="https://cactuscompute.com/blog/mirage" rel="noopener">The original announcement</a></li>
-  </ul>
+<section id="privacy">
+  <h2>Privacy</h2>
+  <p>Nothing leaves your device. Camera frames and uploaded images are processed inside this page and are never sent anywhere. The models are downloaded once (about 45&nbsp;MB) and then cached in your browser.</p>
+</section>
+
+<section id="run">
+  <h2>Run it yourself</h2>
+  <p>Clone the repository, then start the dev server:</p>
+  <pre><code>npm i &amp;&amp; npm run dev</code></pre>
+  <p>Source: <a href="https://github.com/vjk7989/sprite-model" rel="noopener">github.com/vjk7989/sprite-model</a></p>
 </section>
 </article>
 </main>
 
 <footer>
   <div class="wrap">
-    <p><b>Unofficial demo — not affiliated with or endorsed by Cactus Compute.</b> Mirage model and runtime © Cactus Compute (Apache-2.0); original research by H. Ndubuaku, K. Mosoyan, J. Mroz, P. Sandhu, J. H. Lee, S. Kumar, R. Shemet.</p>
-    <p><a href="https://github.com/vjk7989/sprite-model/blob/main/NOTICE" rel="noopener">NOTICE</a></p>
+    <p>Built on the open Apache-2.0 Mirage model and runtime by Cactus Compute — see <a href="./NOTICE.txt">NOTICE</a>.</p>
   </div>
 </footer>
 <script type="module" src="./src/main.ts"></script>
