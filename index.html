@@ -57,7 +57,7 @@
     <video id="video" playsinline muted autoplay></video>
     <img id="still" alt="Uploaded image" hidden>
     <canvas id="overlay"></canvas>
-    <p id="hint" class="hint">Start the camera or upload an image.</p>
+    <p id="hint" class="hint">Turn on your camera, or pick a photo to analyse.</p>
   </div>
   <div id="samples" class="samples" aria-label="Sample photos"></div>
 
@@ -101,20 +101,21 @@
   <pre><code>pip install -U cactus-compute</code></pre>
   <pre><code>from cactus import Mirage
 
-model = Mirage("mirage.cact")
+model = Mirage()          # first call downloads the engine + weights
+# or Mirage(weights="my_model.cact") for a local file
 result = model.describe("street.jpg")
 print(result["scene"], result["objects"])</code></pre>
   <p>Ask for only what you need:</p>
   <pre><code>result = model.describe(
     "street.jpg",
     sections=["objects", "text"],
-    fields=["name", "bbox", "score"],
-    mask_format="none",
+    fields=["bbox", "score", "mask"],
+    mask_format="polygons",
     conf=0.3,
     language="en",
 )</code></pre>
   <p>Other options: <code>text_conf</code> (threshold for text lines), <code>max_objects</code>, <code>max_text_lines</code> and <code>max_tokens</code> cap the output size.</p>
-  <p class="note">The Python snippets are illustrative; check the official package for exact names. The page itself calls the native C interface (see below).</p>
+  <p class="note">This page itself skips Python and calls the native C interface compiled to WebAssembly (see below).</p>
 </section>
 
 <section id="decide">

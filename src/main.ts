@@ -32,6 +32,7 @@ interface Runner {
   ready: Promise<void>;
   inflight: Promise<unknown>; // previous frame still being processed (never more than one)
   pending: Map<number, { ok: (m: any) => void; fail: (e: Error) => void }>;
+  loopP: Promise<unknown>; // tail of the runner's loop chain
   epoch: number; // bumped on stop; loops started under an older epoch exit
   nextId: number;
   frame: number;
@@ -94,7 +95,7 @@ let loadedBytes = 0;
 function startRunner(which: Which, total: number): Runner {
   const worker = new Worker(new URL('./worker.ts', import.meta.url));
   const r: Runner = {
-    which, worker, ready: Promise.resolve(), inflight: Promise.resolve(), pending: new Map(), epoch: 0, nextId: 1,
+    which, worker, ready: Promise.resolve(), inflight: Promise.resolve(), loopP: Promise.resolve(), pending: new Map(), epoch: 0, nextId: 1,
     frame: 0, scene: {}, objects: [], json: null, answer: '', fps: null, lastAt: 0, ms: 0,
     canvas: document.createElement('canvas'),
   };
@@ -206,6 +207,7 @@ function renderPanel(r: Runner) {
 }
 
 function clearResults() {
+  stillTok++;
   for (const w of Object.keys(MODELS) as Which[]) {
     const r = runners[w];
     if (r) { r.scene = {}; r.objects = []; r.json = null; r.answer = ''; r.fps = null; r.lastAt = 0; r.ms = 0; }
@@ -260,8 +262,7 @@ function frameOpts(r: Runner, q: string): { kind: 'objects' | 'full' | 'form'; o
   return { kind: 'objects', opts: { conf: 0.3, sections: ['objects'] } };
 }
 
-async function loop(r: Runner) {
-  const epoch = r.epoch;
+async function loop(r: Runner, epoch: number) {
   while (r.epoch === epoch) {
     const f = grab(r, LIVE_MAX_SIDE);
     if (!f) { await new Promise((ok) => setTimeout(ok, 100)); continue; }
@@ -278,15 +279,22 @@ async function loop(r: Runner) {
   }
 }
 
-function stopLoops() { for (const r of Object.values(runners)) if (r) r.epoch++; }
+let gen = 0; // bumped on every stop; invalidates a startLoops that is still loading
+function stopLoops() { gen++; for (const r of Object.values(runners)) if (r) r.epoch++; }
 
 async function startLoops() {
   stopLoops();
+  const my = gen;
   if (source !== 'camera' || document.hidden) return;
   try { await ensureRunners(); } catch (e) { showMsg(`Failed to load: ${(e as Error).message}`); return; }
-  if (source !== 'camera' || document.hidden) return;
+  if (my !== gen || source !== 'camera' || document.hidden) return;
   setPill('Live · …');
-  for (const w of active()) void loop(runners[w]!);
+  for (const w of active()) {
+    const r = runners[w]!;
+    const e = r.epoch;
+    // chain behind any previous loop so at most one loop runs per runner
+    r.loopP = r.loopP.then(() => (r.epoch === e ? loop(r, e) : undefined));
+  }
 }
 
 /* ---------- camera ---------- */
@@ -375,9 +383,12 @@ function applyMode() {
 
 /* ---------- upload (one full pass + question) ---------- */
 
+let stillTok = 0;
 async function runStill() {
+  const tok = ++stillTok;
   showMsg('');
   try { await ensureRunners(); } catch (e) { showMsg(`Failed to load: ${(e as Error).message}`); return; }
+  if (tok !== stillTok) return;
   const q = qIn.value.trim();
   setPill('Running…');
   const ws = active();
@@ -386,14 +397,18 @@ async function runStill() {
     const f = grab(r, 640);
     if (!f) return;
     try {
-      applyResult(r, 'full', await submit(r, f.rgb, f.w, f.h, { conf: 0.3 }), q);
+      const full = await submit(r, f.rgb, f.w, f.h, { conf: 0.3 });
+      if (tok !== stillTok) return;
+      applyResult(r, 'full', full, q);
       if (q) {
         const g = grab(r, 640)!;
-        applyResult(r, 'form', await submit(r, g.rgb, g.w, g.h, yesNoOptions(q)), q);
+        const form = await submit(r, g.rgb, g.w, g.h, yesNoOptions(q));
+        if (tok !== stillTok) return;
+        applyResult(r, 'form', form, q);
       }
     } catch (e) { showMsg(`${w}: ${(e as Error).message}`); }
   }));
-  setPill('Done');
+  if (tok === stillTok) setPill('Done');
 }
 
 async function setImage(src: Blob | string) {

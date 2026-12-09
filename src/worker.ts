@@ -4,7 +4,11 @@ let M: any = null;
 
 async function init(base: string, cact: ArrayBuffer) {
   ctx.importScripts(base + 'cactus.js');
-  M = await ctx.createCactus({ locateFile: (f: string) => base + f });
+  // This build ignores locateFile (it resolves next to the worker script), so hand it the wasm bytes.
+  const url = base + 'cactus.wasm';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`could not load ${url} (${res.status})`);
+  M = await ctx.createCactus({ wasmBinary: await res.arrayBuffer(), locateFile: (f: string) => base + f });
   const bytes = new Uint8Array(cact);
   const p = M._malloc(bytes.length);
   M.HEAPU8.set(bytes, p);

@@ -66,8 +66,12 @@ export function countNames(objects: { name: string }[]): [string, number][] {
   return [...m];
 }
 
+const IRREGULAR: Record<string, string> = { person: 'people', man: 'men', woman: 'women', child: 'children' };
+
 function plural(name: string, n: number): string {
-  if (n === 1) return /^[aeiou]/i.test(name) ? `an ${name}` : `a ${name}`;
+  if (n === 1) return /^[aeiou]/i.test(name) && !/^(uni|eu)/i.test(name) ? `an ${name}` : `a ${name}`;
+  const irr = IRREGULAR[name.toLowerCase()];
+  if (irr) return `${n} ${irr}`;
   if (/(s|x|ch|sh)$/i.test(name)) return `${n} ${name}es`;
   if (/[^aeiou]y$/i.test(name)) return `${n} ${name.slice(0, -1)}ies`;
   return `${n} ${name}s`;
@@ -77,8 +81,8 @@ function plural(name: string, n: number): string {
 export function describeSentence(scene: Record<string, unknown>, objects: { name: string }[]): string {
   const parts: string[] = [];
   const st = Object.values(scene).filter((v): v is string => typeof v === 'string' && v.trim() !== '').map((v) => v.trim());
-  if (st.length) parts.push(`${st.join(', ').replace(/^./, (c) => c.toUpperCase())}.`);
-  const c = countNames(objects);
+  if (st.length) { const t = st.join(', ').replace(/^./, (c) => c.toUpperCase()); parts.push(/[.!?]$/.test(t) ? t : `${t}.`); }
+  const c = countNames(objects.filter((o) => o.name.trim() !== ''));
   if (c.length) parts.push(`Sees: ${c.map(([n, k]) => plural(n, k)).join(', ')}.`);
   return parts.join(' ') || 'Nothing recognised yet.';
 }
