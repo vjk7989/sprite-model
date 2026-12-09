@@ -1,0 +1,28 @@
+:root { color-scheme: light dark; --bg:#fff; --fg:#1a1a1a; --mut:#666; --card:#f4f4f6; --acc:#3b5bdb; --bd:#d0d0d6; }
+@media (prefers-color-scheme: dark) { :root { --bg:#121214; --fg:#eee; --mut:#9a9aa4; --card:#1c1c20; --acc:#7c93ff; --bd:#33333a; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.4 system-ui, sans-serif; overflow-x: hidden; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 1.4rem; margin: 0 0 4px; }
+h2 { font-size: 1.1rem; margin: 0 0 8px; }
+.note, .status { color: var(--mut); margin: 4px 0 12px; font-size: .9rem; }
+.controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--bd); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; cursor: pointer; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: #fff; }
+.btn:disabled { opacity: .5; cursor: default; }
+.q { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+.q input { min-height: 44px; padding: 0 12px; border: 1px solid var(--bd); border-radius: 8px; background: var(--card); color: var(--fg); font: inherit; width: 100%; }
+.samples { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.samples img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; border: 2px solid transparent; cursor: pointer; }
+.samples img.sel { border-color: var(--acc); }
+.bar { height: 8px; border-radius: 4px; background: var(--bd); overflow: hidden; }
+#barfill { height: 100%; width: 0; background: var(--acc); }
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@media (min-width: 720px) { .cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.card { background: var(--card); border-radius: 10px; padding: 16px; min-width: 0; }
+.canvaswrap { background: #000; border-radius: 6px; overflow: hidden; }
+canvas { display: block; width: 100%; height: auto; }
+.objs { padding-left: 20px; margin: 8px 0; font-size: .9rem; }
+.scene, .answer, .time { margin: 8px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
+.time { color: var(--mut); }
+.err { color: #d33; }

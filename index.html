@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite Model — Mirage in your browser</title>
+<link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<main>
+  <h1>Sprite Model — Mirage in your browser</h1>
+  <p class="note">Runs 100% on your device — nothing is uploaded</p>
+
+  <section class="controls">
+    <label class="btn">Choose or take a photo
+      <input id="file" type="file" accept="image/*" hidden>
+    </label>
+    <div id="samples" class="samples" aria-label="Sample photos"></div>
+    <label class="q">Yes/no question (optional)
+      <input id="q" type="text" placeholder="Is there a dog in the image?" autocomplete="off">
+    </label>
+    <button id="run" class="btn primary" disabled>Run</button>
+    <div id="bar" class="bar" hidden><div id="barfill"></div></div>
+    <p id="status" class="status" role="status">Loading models…</p>
+  </section>
+
+  <section class="cards">
+    <article class="card" id="card-original">
+      <h2>Original</h2>
+      <div class="canvaswrap"><canvas></canvas></div>
+      <p class="scene"></p><ul class="objs"></ul><p class="answer"></p><p class="time"></p>
+    </article>
+    <article class="card" id="card-best">
+      <h2>Best (paper-style edit)</h2>
+      <div class="canvaswrap"><canvas></canvas></div>
+      <p class="scene"></p><ul class="objs"></ul><p class="answer"></p><p class="time"></p>
+    </article>
+  </section>
+
+  <p class="note">Best = better at yes/no questions; Original = better at detection.</p>
+</main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>
